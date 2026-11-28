@@ -218,7 +218,7 @@ func (s *Server) listenAndServe(ctx context.Context) error {
 	s.port = i
 
 	// Announce the server using dnssd.
-	resp, err := dnssd.NewResponder()
+	resp, err := dnssd.NewResponderAtInterfaces(s.Ifaces...)
 	if err != nil {
 		return fmt.Errorf("dnssd: %s", err)
 	}
