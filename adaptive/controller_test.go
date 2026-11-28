@@ -335,3 +335,38 @@ func TestControlReadValueWhenInactive(t *testing.T) {
 		t.Fatalf("expected empty read value when inactive, got %d bytes err=%v", len(b), err)
 	}
 }
+
+func TestStopDoesNotNotifyOrPanic(t *testing.T) {
+	a := accessory.NewLightbulb(accessory.Info{Name: "Test"})
+	bright := newBrightness()
+	ct := newColorTemperature()
+	a.Lightbulb.AddC(bright.C)
+	a.Lightbulb.AddC(ct.C)
+	ct.C.Id, bright.C.Id = 7, 3
+	bright.SetValue(100)
+
+	changes := 0
+	c := NewController(Options{
+		Lightbulb: a.Lightbulb, Brightness: bright, ColorTemperature: ct,
+		SetColorTemperature: func(int) error { return nil },
+		Now:                 func() time.Time { return hapEpoch.Add(time.Minute) },
+		OnStateChange:       func() { changes++ },
+	})
+	c.handleControlWrite(enablePayload(7, 3, hapEpoch.UnixMilli()), (*http.Request)(nil))
+	if changes != 1 {
+		t.Fatalf("changes after enable = %d, want 1", changes)
+	}
+	if !c.IsActive() {
+		t.Fatal("expected active after enable")
+	}
+
+	c.Stop()
+	if c.IsActive() {
+		t.Fatal("expected inactive after Stop")
+	}
+	if changes != 1 {
+		t.Fatalf("Stop should not invoke OnStateChange, got %d", changes)
+	}
+	// Calling Stop a second time when already stopped must be a safe no-op.
+	c.Stop()
+}

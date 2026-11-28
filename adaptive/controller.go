@@ -265,6 +265,18 @@ func (c *Controller) Disable() {
 	}
 }
 
+// Stop halts the background tick timer without clearing persisted state or
+// invoking OnStateChange. Safe to call multiple times or when inactive.
+func (c *Controller) Stop() {
+	c.mu.Lock()
+	if c.timer != nil {
+		c.timer.Stop()
+		c.timer = nil
+	}
+	c.active = nil
+	c.mu.Unlock()
+}
+
 // statusLocked builds the parameters + time-since-start for a response. Caller
 // must hold c.mu and c.active must be non-nil.
 func (c *Controller) statusLocked() (transitionParameters, uint64) {
